@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Объявления - GroupHub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563EB;
+            --secondary: #64748B;
+            --background: #F8FAFC;
+            --text: #1E293B;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .announcement-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .announcement-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--primary);
+        }
+        
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 1px;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary), #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .category-tag {
+            transition: all 0.2s ease;
+        }
+        
+        .category-tag.important {
+            background: #FEF3C7;
+            color: #D97706;
+        }
+        
+        .category-tag.info {
+            background: #DBEAFE;
+            color: #2563EB;
+        }
+        
+        .category-tag.event {
+            background: #D1FAE5;
+            color: #059669;
+        }
+        
+        .category-tag.deadline {
+            background: #FEE2E2;
+            color: #DC2626;
+        }
+        
+        .new-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .editor-toolbar {
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .editor-content {
+            min-height: 200px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-users text-2xl gradient-text"></i>
+                        <span class="text-xl font-bold gradient-text">GroupHub</span>
+                    </div>
+                    <span class="text-sm text-gray-600">ИС-23</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Расписание</a>
+                    <a href="files.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Файлы</a>
+                    <a href="announcements.html" class="nav-link active text-sm font-medium">Объявления</a>
+                    <a href="deadlines.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Дедлайны</a>
+                    <a href="gpa.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">GPA</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-bell text-gray-600"></i>
+                    </button>
+                    <img src="./resources/student-1.jpg" alt="Avatar" class="w-8 h-8 rounded-full object-cover">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center text-white">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">Объявления группы</h1>
+                <p class="text-xl opacity-90 max-w-2xl mx-auto">
+                    Важные сообщения, новости и информация для всех членов группы
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Announcement -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-6 mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Добавить объявление</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="saveDraft()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-save mr-2"></i>Сохранить черновик
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center space-y-4 lg:space-y-0 lg:space-x-4">
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Заголовок</label>
+                            <input type="text" id="announcement-title" placeholder="Введите заголовок объявления..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Категория</label>
+                            <select id="announcement-category" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="info">Информация</option>
+                                <option value="important">Важное</option>
+                                <option value="event">Мероприятие</option>
+                                <option value="deadline">Дедлайн</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Сообщение</label>
+                        <div class="border border-gray-300 rounded-lg">
+                            <div class="editor-toolbar p-3 flex items-center space-x-2">
+                                <button type="button" class="p-2 hover:bg-gray-100 rounded" onclick="formatText('bold')">
+                                    <i class="fas fa-bold"></i>
+                                </button>
+                                <button type="button" class="p-2 hover:bg-gray-100 rounded" onclick="formatText('italic')">
+                                    <i class="fas fa-italic"></i>
+                                </button>
+                                <button type="button" class="p-2 hover:bg-gray-100 rounded" onclick="formatText('underline')">
+                                    <i class="fas fa-underline"></i>
+                                </button>
+                                <div class="w-px h-6 bg-gray-300"></div>
+                                <button type="button" class="p-2 hover:bg-gray-100 rounded" onclick="insertLink()">
+                                    <i class="fas fa-link"></i>
+                                </button>
+                                <button type="button" class="p-2 hover:bg-gray-100 rounded" onclick="insertList()">
+                                    <i class="fas fa-list"></i>
+                                </button>
+                            </div>
+                            <textarea id="announcement-content" placeholder="Введите текст объявления..." class="editor-content w-full p-4 border-0 focus:ring-0 resize-none"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-4">
+                        <button onclick="clearForm()" class="px-6 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            Очистить
+                        </button>
+                        <button onclick="publishAnnouncement()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-paper-plane mr-2"></i>Опубликовать
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <div class="flex flex-wrap gap-2">
+                        <button class="filter-btn active px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="all">
+                            Все
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="important">
+                            Важное
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="info">
+                            Информация
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="event">
+                            Мероприятия
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="deadline">
+                            Дедлайны
+                        </button>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <input type="text" id="search-input" placeholder="Поиск объявлений..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <button onclick="toggleSort()" class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-sort text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Announcements Feed -->
+    <section class="pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div id="announcements-container" class="space-y-6">
+                <!-- Announcements will be populated by JavaScript -->
+            </div>
+            
+            <div id="no-announcements" class="hidden text-center py-20">
+                <i class="fas fa-bullhorn text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-2xl font-semibold text-gray-700 mb-2">Объявлений не найдено</h3>
+                <p class="text-gray-500">Попробуйте изменить фильтры или поиск</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <i class="fas fa-users text-2xl text-blue-400"></i>
+                    <span class="text-2xl font-bold">GroupHub</span>
+                </div>
+                <p class="text-gray-400 mb-4">Групповой цифровой хаб для студентов колледжа</p>
+                <p class="text-sm text-gray-500">© 2025 GroupHub. Создано для учебной практики.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Sample announcements data
+        const sampleAnnouncements = [
+            {
+                id: 1,
+                title: 'Перенос занятия по программированию',
+                content: 'Уважаемые студенты! Занятие по программированию, запланированное на понедельник 28 октября, переносится на 10:00. Преподаватель заболел. Новое время: 10:00-11:30, аудитория 301. Приносим извинения за неудобства.',
+                category: 'important',
+                author: 'Староста',
+                avatar: './resources/student-1.jpg',
+                date: '2025-10-28',
+                time: '10:30',
+                isNew: true,
+                likes: 5,
+                comments: 2
+            },
+            {
+                id: 2,
+                title: 'Сбор методичек по математике',
+                content: 'Друзья, нужно собрать все методички по математике для создания общего архива. Просьба всем принести свои методички на следующей неделе. Кто согласен помочь с оцифровкой - отписывайтесь в комментариях!',
+                category: 'info',
+                author: 'Анна К.',
+                avatar: './resources/student-2.jpg',
+                date: '2025-10-27',
+                time: '15:45',
+                isNew: false,
+                likes: 12,
+                comments: 8
+            },
+            {
+                id: 3,
+                title: 'Хакатон "TechStart 2025"',
+                content: 'Приглашаем всех участвовать в хакатоне "TechStart 2025"! Дата проведения: 15-17 ноября. Регистрация до 10 ноября. Темы: AI/ML, Web Development, Mobile Apps. Призы от спонсоров и возможность стажировки!',
+                category: 'event',
+                author: 'Мария С.',
+                avatar: './resources/student-3.jpg',
+                date: '2025-10-26',
+                time: '09:15',
+                isNew: true,
+                likes: 28,
+                comments: 15
+            },
+            {
+                id: 4,
+                title: 'Дедлайн по курсовой работе',
+                content: 'Напоминаю, что сдача курсовых работ по веб-технологиям - 5 ноября. Уже получено только 3 работы из 25. Не откладывайте на последний день! Если есть вопросы - обращайтесь ко мне или ассистенту.',
+                category: 'deadline',
+                author: 'Преподаватель',
+                avatar: './resources/student-1.jpg',
+                date: '2025-10-25',
+                time: '14:20',
+                isNew: false,
+                likes: 3,
+                comments: 12
+            },
+            {
+                id: 5,
+                title: 'Новые учебники в библиотеке',
+                content: 'В библиотеке колледжа появились новые учебники по алгоритмам и структурам данных. Рекомендую всем взять почитать, особенно тем, кто готовится к экзаменам. Книги находятся в секции 3B.',
+                category: 'info',
+                author: 'Иван М.',
+                avatar: './resources/student-2.jpg',
+                date: '2025-10-24',
+                time: '11:30',
+                isNew: false,
+                likes: 8,
+                comments: 4
+            },
+            {
+                id: 6,
+                title: 'Экскурсия в IT-компанию',
+                content: 'Состоится экскурсия в компанию "TechSolutions" 2 ноября. Сбор в 9:00 у главного входа. Нужно взять паспорт. Количество мест ограничено - первые 20 человек. Записывайтесь у старосты!',
+                category: 'event',
+                author: 'Староста',
+                avatar: './resources/student-1.jpg',
+                date: '2025-10-23',
+                time: '16:45',
+                isNew: false,
+                likes: 18,
+                comments: 22
+            }
+        ];
+
+        let currentAnnouncements = [...sampleAnnouncements];
+        let currentFilter = 'all';
+        let currentSort = 'newest';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeAnnouncements();
+            initializeFilters();
+            initializeSearch();
+            initializeAnimations();
+        });
+
+        function initializeAnimations() {
+            anime({
+                targets: '.glass-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 1000,
+                delay: (el, i) => 200 * i
+            });
+        }
+
+        function initializeAnnouncements() {
+            renderAnnouncements(currentAnnouncements);
+        }
+
+        function renderAnnouncements(announcements) {
+            const container = document.getElementById('announcements-container');
+            const noAnnouncements = document.getElementById('no-announcements');
+            
+            if (announcements.length === 0) {
+                container.classList.add('hidden');
+                noAnnouncements.classList.remove('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            noAnnouncements.classList.add('hidden');
+            
+            container.innerHTML = announcements.map(announcement => `
+                <div class="announcement-card glass-card rounded-2xl p-6 hover-lift">
+                    <div class="flex items-start space-x-4">
+                        <img src="${announcement.avatar}" alt="${announcement.author}" class="w-12 h-12 rounded-full object-cover">
+                        
+                        <div class="flex-1">
+                            <div class="flex items-start justify-between mb-3">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-1">${announcement.title}</h3>
+                                    <div class="flex items-center space-x-3 text-sm text-gray-500">
+                                        <span>${announcement.author}</span>
+                                        <span>•</span>
+                                        <span>${formatDate(announcement.date)}</span>
+                                        <span>•</span>
+                                        <span>${announcement.time}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-2">
+                                    ${announcement.isNew ? '<span class="new-badge px-2 py-1 bg-red-500 text-white text-xs rounded-full">Новое</span>' : ''}
+                                    <span class="category-tag ${announcement.category} px-3 py-1 rounded-full text-xs font-medium">
+                                        ${getCategoryLabel(announcement.category)}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="text-gray-700 mb-4 leading-relaxed">
+                                ${formatContent(announcement.content)}
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <button onclick="likeAnnouncement(${announcement.id})" class="flex items-center space-x-1 text-gray-500 hover:text-red-500 transition-colors">
+                                        <i class="far fa-heart"></i>
+                                        <span class="text-sm">${announcement.likes}</span>
+                                    </button>
+                                    
+                                    <button onclick="showComments(${announcement.id})" class="flex items-center space-x-1 text-gray-500 hover:text-blue-500 transition-colors">
+                                        <i class="far fa-comment"></i>
+                                        <span class="text-sm">${announcement.comments}</span>
+                                    </button>
+                                    
+                                    <button onclick="shareAnnouncement(${announcement.id})" class="flex items-center space-x-1 text-gray-500 hover:text-green-500 transition-colors">
+                                        <i class="far fa-share-square"></i>
+                                        <span class="text-sm">Поделиться</span>
+                                    </button>
+                                </div>
+                                
+                                <div class="flex items-center space-x-2">
+                                    ${announcement.author === 'Вы' || announcement.author === 'Староста' ? `
+                                        <button onclick="editAnnouncement(${announcement.id})" class="text-gray-400 hover:text-gray-600 transition-colors">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button onclick="deleteAnnouncement(${announcement.id})" class="text-gray-400 hover:text-red-500 transition-colors">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Анимация появления объявлений
+            anime({
+                targets: '.announcement-card',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 600,
+                delay: (el, i) => 100 * i
+            });
+        }
+
+        function initializeFilters() {
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Update active state
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    // Filter announcements
+                    currentFilter = button.dataset.filter;
+                    filterAnnouncements();
+                });
+            });
+        }
+
+        function initializeSearch() {
+            const searchInput = document.getElementById('search-input');
+            
+            searchInput.addEventListener('input', (e) => {
+                filterAnnouncements(e.target.value);
+            });
+        }
+
+        function filterAnnouncements(searchTerm = '') {
+            let filtered = currentAnnouncements;
+            
+            // Apply category filter
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(announcement => announcement.category === currentFilter);
+            }
+            
+            // Apply search filter
+            if (searchTerm) {
+                filtered = filtered.filter(announcement => 
+                    announcement.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    announcement.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    announcement.author.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+            }
+            
+            // Apply sorting
+            if (currentSort === 'newest') {
+                filtered.sort((a, b) => new Date(b.date + ' ' + b.time) - new Date(a.date + ' ' + a.time));
+            } else if (currentSort === 'oldest') {
+                filtered.sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            }
+            
+            renderAnnouncements(filtered);
+        }
+
+        function publishAnnouncement() {
+            const title = document.getElementById('announcement-title').value.trim();
+            const content = document.getElementById('announcement-content').value.trim();
+            const category = document.getElementById('announcement-category').value;
+            
+            if (!title || !content) {
+                showNotification('Пожалуйста, заполните все обязательные поля', 'error');
+                return;
+            }
+            
+            const newAnnouncement = {
+                id: Date.now(),
+                title: title,
+                content: content,
+                category: category,
+                author: 'Вы',
+                avatar: './resources/student-1.jpg',
+                date: new Date().toISOString().split('T')[0],
+                time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+                isNew: true,
+                likes: 0,
+                comments: 0
+            };
+            
+            currentAnnouncements.unshift(newAnnouncement);
+            filterAnnouncements();
+            
+            clearForm();
+            showNotification('Объявление опубликовано!', 'success');
+        }
+
+        function clearForm() {
+            document.getElementById('announcement-title').value = '';
+            document.getElementById('announcement-content').value = '';
+            document.getElementById('announcement-category').value = 'info';
+        }
+
+        function saveDraft() {
+            const draft = {
+                title: document.getElementById('announcement-title').value,
+                content: document.getElementById('announcement-content').value,
+                category: document.getElementById('announcement-category').value
+            };
+            
+            localStorage.setItem('announcement_draft', JSON.stringify(draft));
+            showNotification('Черновик сохранен', 'success');
+        }
+
+        function loadDraft() {
+            const draft = localStorage.getItem('announcement_draft');
+            if (draft) {
+                const data = JSON.parse(draft);
+                document.getElementById('announcement-title').value = data.title || '';
+                document.getElementById('announcement-content').value = data.content || '';
+                document.getElementById('announcement-category').value = data.category || 'info';
+            }
+        }
+
+        function likeAnnouncement(id) {
+            const announcement = currentAnnouncements.find(a => a.id === id);
+            if (announcement) {
+                announcement.likes++;
+                filterAnnouncements();
+                showNotification('Лайк поставлен!', 'success');
+            }
+        }
+
+        function showComments(id) {
+            showNotification('Функция комментариев временно недоступна', 'info');
+        }
+
+        function shareAnnouncement(id) {
+            const announcement = currentAnnouncements.find(a => a.id === id);
+            if (announcement && navigator.share) {
+                navigator.share({
+                    title: announcement.title,
+                    text: announcement.content.substring(0, 100) + '...',
+                    url: window.location.href
+                });
+            } else {
+                navigator.clipboard.writeText(window.location.href);
+                showNotification('Ссылка скопирована в буфер обмена!', 'success');
+            }
+        }
+
+        function editAnnouncement(id) {
+            showNotification('Функция редактирования временно недоступна', 'info');
+        }
+
+        function deleteAnnouncement(id) {
+            if (confirm('Вы уверены, что хотите удалить это объявление?')) {
+                currentAnnouncements = currentAnnouncements.filter(a => a.id !== id);
+                filterAnnouncements();
+                showNotification('Объявление удалено', 'success');
+            }
+        }
+
+        function toggleSort() {
+            currentSort = currentSort === 'newest' ? 'oldest' : 'newest';
+            filterAnnouncements();
+            showNotification(`Сортировка: ${currentSort === 'newest' ? 'новые first' : 'старые first'}`, 'info');
+        }
+
+        function formatText(command) {
+            document.execCommand(command, false, null);
+            document.getElementById('announcement-content').focus();
+        }
+
+        function insertLink() {
+            const url = prompt('Введите URL ссылки:');
+            if (url) {
+                document.execCommand('createLink', false, url);
+            }
+        }
+
+        function insertList() {
+            document.execCommand('insertUnorderedList', false, null);
+        }
+
+        // Helper functions
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const today = new Date();
+            const diffTime = Math.abs(today - date);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 1) return 'Сегодня';
+            if (diffDays === 2) return 'Вчера';
+            if (diffDays <= 7) return `${diffDays - 1} дн. назад`;
+            
+            return date.toLocaleDateString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+
+        function formatContent(content) {
+            return content.replace(/\n/g, '<br>');
+        }
+
+        function getCategoryLabel(category) {
+            const labels = {
+                important: 'Важное',
+                info: 'Информация',
+                event: 'Мероприятие',
+                deadline: 'Дедлайн'
+            };
+            return labels[category] || category;
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const colors = {
+                success: 'bg-green-500',
+                warning: 'bg-yellow-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            const icons = {
+                success: 'fas fa-check-circle',
+                warning: 'fas fa-exclamation-triangle',
+                error: 'fas fa-times-circle',
+                info: 'fas fa-info-circle'
+            };
+            
+            notification.className = `fixed top-20 right-4 ${colors[type]} text-white px-6 py-4 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform duration-300`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i class="${icons[type]} text-xl"></i>
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-white hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+
+        // Load draft on page load
+        loadDraft();
+    </script>
+</body>
+</html>

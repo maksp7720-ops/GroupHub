@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPA Калькулятор - GroupHub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563EB;
+            --secondary: #64748B;
+            --background: #F8FAFC;
+            --text: #1E293B;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .grade-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .grade-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .gpa-display {
+            background: linear-gradient(135deg, #2563EB, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 3rem;
+            font-weight: bold;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--primary);
+        }
+        
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 1px;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary), #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .grade-excellent {
+            background: #10B981;
+            color: white;
+        }
+        
+        .grade-good {
+            background: #059669;
+            color: white;
+        }
+        
+        .grade-satisfactory {
+            background: #F59E0B;
+            color: white;
+        }
+        
+        .grade-poor {
+            background: #EF4444;
+            color: white;
+        }
+        
+        .calculator-result {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-users text-2xl gradient-text"></i>
+                        <span class="text-xl font-bold gradient-text">GroupHub</span>
+                    </div>
+                    <span class="text-sm text-gray-600">ИС-23</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Расписание</a>
+                    <a href="files.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Файлы</a>
+                    <a href="announcements.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Объявления</a>
+                    <a href="deadlines.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Дедлайны</a>
+                    <a href="gpa.html" class="nav-link active text-sm font-medium">GPA</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-bell text-gray-600"></i>
+                    </button>
+                    <img src="./resources/student-1.jpg" alt="Avatar" class="w-8 h-8 rounded-full object-cover">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center text-white">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">GPA Калькулятор</h1>
+                <p class="text-xl opacity-90 max-w-2xl mx-auto">
+                    Отслеживайте свою успеваемость и планируйте улучшение баллов
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Current GPA Display -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-8 text-center mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Текущий средний балл</h2>
+                
+                <div class="mb-8">
+                    <div class="gpa-display mb-4">4.2</div>
+                    <p class="text-lg text-gray-600">из 5.0 возможных</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 text-center">
+                    <div>
+                        <div class="text-2xl font-bold text-green-600">12</div>
+                        <div class="text-sm text-gray-600">Предметов</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-blue-600">8</div>
+                        <div class="text-sm text-gray-600">Отлично</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-yellow-600">3</div>
+                        <div class="text-sm text-gray-600">Хорошо</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-orange-600">1</div>
+                        <div class="text-sm text-gray-600">Удовлетворительно</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Subject -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-6 mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Добавить предмет</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Название предмета</label>
+                            <input type="text" id="subject-name" placeholder="Введите название предмета..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Семестр</label>
+                                <select id="subject-semester" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="1">1 семестр</option>
+                                    <option value="2">2 семестр</option>
+                                    <option value="3">3 семестр</option>
+                                    <option value="4" selected>4 семестр</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Тип оценки</label>
+                                <select id="subject-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="exam">Экзамен</option>
+                                    <option value="test">Зачет</option>
+                                    <option value="coursework">Курсовая</option>
+                                    <option value="project">Проект</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Оценка</label>
+                            <div class="flex items-center space-x-4">
+                                <input type="number" id="subject-grade" min="2" max="5" placeholder="5" class="w-24 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <div class="flex items-center space-x-2">
+                                    <input type="checkbox" id="subject-completed" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                                    <label for="subject-completed" class="text-sm text-gray-700">Завершен</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Количество часов</label>
+                            <input type="number" id="subject-hours" placeholder="72" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Комментарий</label>
+                            <textarea id="subject-comment" placeholder="Дополнительная информация..." rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-4 pt-4">
+                            <button onclick="clearSubjectForm()" class="px-6 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                                Очистить
+                            </button>
+                            <button onclick="addSubject()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-plus mr-2"></i>Добавить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GPA Calculator -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- What-If Calculator -->
+                <div class="glass-card rounded-2xl p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Калькулятор "Что если"</h2>
+                    
+                    <div class="space-y-4 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Текущий GPA</label>
+                            <input type="number" id="current-gpa" value="4.2" min="0" max="5" step="0.1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Количество предметов</label>
+                            <input type="number" id="total-subjects" value="12" min="1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Желаемый GPA</label>
+                            <input type="number" id="target-gpa" placeholder="4.5" min="0" max="5" step="0.1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Оставшиеся предметы</label>
+                            <input type="number" id="remaining-subjects" placeholder="3" min="1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+                    
+                    <button onclick="calculateNeededGrades()" class="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-calculator mr-2"></i>Рассчитать
+                    </button>
+                    
+                    <div id="calculation-result" class="hidden mt-6 p-4 calculator-result rounded-lg">
+                        <h3 class="font-semibold mb-2">Результаты расчета:</h3>
+                        <div id="calculation-content"></div>
+                    </div>
+                </div>
+                
+                <!-- GPA Chart -->
+                <div class="glass-card rounded-2xl p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Динамика GPA</h2>
+                    <div id="gpa-chart" style="height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Subjects List -->
+    <section class="pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Мои предметы</h2>
+                    <div class="flex items-center space-x-4">
+                        <select id="semester-filter" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                            <option value="all">Все семестры</option>
+                            <option value="1">1 семестр</option>
+                            <option value="2">2 семестр</option>
+                            <option value="3">3 семестр</option>
+                            <option value="4">4 семестр</option>
+                        </select>
+                        
+                        <button onclick="exportGPA()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-download mr-2"></i>Экспорт
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="subjects-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Subjects will be populated by JavaScript -->
+                </div>
+                
+                <div id="no-subjects" class="hidden text-center py-20">
+                    <i class="fas fa-book text-6xl text-gray-300 mb-4"></i>
+                    <h3 class="text-2xl font-semibold text-gray-700 mb-2">Нет предметов</h3>
+                    <p class="text-gray-500">Добавьте первый предмет, чтобы начать отслеживание GPA</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <i class="fas fa-users text-2xl text-blue-400"></i>
+                    <span class="text-2xl font-bold">GroupHub</span>
+                </div>
+                <p class="text-gray-400 mb-4">Групповой цифровой хаб для студентов колледжа</p>
+                <p class="text-sm text-gray-500">© 2025 GroupHub. Создано для учебной практики.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Sample subjects data
+        const sampleSubjects = [
+            {
+                id: 1,
+                name: 'Программирование',
+                semester: 4,
+                type: 'exam',
+                grade: 5,
+                completed: true,
+                hours: 144,
+                comment: 'Основы программирования на JavaScript'
+            },
+            {
+                id: 2,
+                name: 'Базы данных',
+                semester: 4,
+                type: 'exam',
+                grade: 5,
+                completed: true,
+                hours: 108,
+                comment: 'SQL и проектирование БД'
+            },
+            {
+                id: 3,
+                name: 'Веб-технологии',
+                semester: 4,
+                type: 'coursework',
+                grade: 4,
+                completed: true,
+                hours: 144,
+                comment: 'HTML, CSS, JavaScript, React'
+            },
+            {
+                id: 4,
+                name: 'Алгоритмы и структуры данных',
+                semester: 4,
+                type: 'exam',
+                grade: 5,
+                completed: true,
+                hours: 108,
+                comment: 'Классические алгоритмы'
+            },
+            {
+                id: 5,
+                name: 'Математика',
+                semester: 4,
+                type: 'test',
+                grade: 4,
+                completed: true,
+                hours: 72,
+                comment: 'Дискретная математика'
+            },
+            {
+                id: 6,
+                name: 'Английский язык',
+                semester: 4,
+                type: 'test',
+                grade: 5,
+                completed: true,
+                hours: 72,
+                comment: 'Technical English'
+            },
+            {
+                id: 7,
+                name: 'Физкультура',
+                semester: 4,
+                type: 'test',
+                grade: 5,
+                completed: true,
+                hours: 36,
+                comment: 'Спорт и здоровье'
+            },
+            {
+                id: 8,
+                name: 'История',
+                semester: 4,
+                type: 'test',
+                grade: 4,
+                completed: true,
+                hours: 72,
+                comment: 'История России'
+            },
+            {
+                id: 9,
+                name: 'Философия',
+                semester: 3,
+                type: 'test',
+                grade: 4,
+                completed: true,
+                hours: 72,
+                comment: 'Основы философии'
+            },
+            {
+                id: 10,
+                name: 'Экономика',
+                semester: 3,
+                type: 'exam',
+                grade: 5,
+                completed: true,
+                hours: 108,
+                comment: 'Микро- и макроэкономика'
+            },
+            {
+                id: 11,
+                name: 'Статистика',
+                semester: 3,
+                type: 'exam',
+                grade: 5,
+                completed: true,
+                hours: 108,
+                comment: 'Математическая статистика'
+            },
+            {
+                id: 12,
+                name: 'Управление проектами',
+                semester: 3,
+                type: 'project',
+                grade: 4,
+                completed: true,
+                hours: 72,
+                comment: 'Agile и Scrum методологии'
+            }
+        ];
+
+        let currentSubjects = [...sampleSubjects];
+        let currentFilter = 'all';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeGPA();
+            initializeChart();
+            initializeFilters();
+            initializeAnimations();
+        });
+
+        function initializeAnimations() {
+            anime({
+                targets: '.glass-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 1000,
+                delay: (el, i) => 200 * i
+            });
+        }
+
+        function initializeGPA() {
+            renderSubjects();
+            updateGPA();
+        }
+
+        function initializeChart() {
+            const chartDom = document.getElementById('gpa-chart');
+            const myChart = echarts.init(chartDom);
+            
+            const option = {
+                title: {
+                    text: 'История GPA',
+                    left: 'center',
+                    textStyle: {
+                        color: '#374151',
+                        fontSize: 16,
+                        fontWeight: 'bold'
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        return `${params[0].name}: ${params[0].value}`;
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['1 сем', '2 сем', '3 сем', '4 сем'],
+                    axisLine: {
+                        lineStyle: {
+                            color: '#D1D5DB'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6B7280'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 0,
+                    max: 5,
+                    axisLine: {
+                        lineStyle: {
+                            color: '#D1D5DB'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#6B7280'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#F3F4F6'
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: 'GPA',
+                        data: [4.0, 4.3, 4.1, 4.2],
+                        type: 'line',
+                        smooth: true,
+                        lineStyle: {
+                            color: '#2563EB',
+                            width: 3
+                        },
+                        itemStyle: {
+                            color: '#2563EB'
+                        },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0,
+                                y: 0,
+                                x2: 0,
+                                y2: 1,
+                                colorStops: [{
+                                    offset: 0, color: 'rgba(37, 99, 235, 0.3)'
+                                }, {
+                                    offset: 1, color: 'rgba(37, 99, 235, 0.1)'
+                                }]
+                            }
+                        }
+                    }
+                ]
+            };
+            
+            myChart.setOption(option);
+            
+            // Make chart responsive
+            window.addEventListener('resize', function() {
+                myChart.resize();
+            });
+        }
+
+        function initializeFilters() {
+            document.getElementById('semester-filter').addEventListener('change', (e) => {
+                currentFilter = e.target.value;
+                renderSubjects();
+            });
+        }
+
+        function renderSubjects() {
+            const container = document.getElementById('subjects-container');
+            const noSubjects = document.getElementById('no-subjects');
+            
+            let filteredSubjects = currentSubjects;
+            
+            if (currentFilter !== 'all') {
+                filteredSubjects = filteredSubjects.filter(subject => subject.semester == currentFilter);
+            }
+            
+            if (filteredSubjects.length === 0) {
+                container.classList.add('hidden');
+                noSubjects.classList.remove('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            noSubjects.classList.add('hidden');
+            
+            container.innerHTML = filteredSubjects.map(subject => {
+                const gradeClass = getGradeClass(subject.grade);
+                const typeLabel = getTypeLabel(subject.type);
+                
+                return `
+                    <div class="grade-card glass-card rounded-xl p-6 hover-lift">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 mb-1">${subject.name}</h3>
+                                <div class="flex items-center space-x-2 text-sm text-gray-500">
+                                    <span>${subject.semester} семестр</span>
+                                    <span>•</span>
+                                    <span>${typeLabel}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-2">
+                                <span class="grade-${gradeClass} px-3 py-1 rounded-full text-sm font-bold">
+                                    ${subject.grade}
+                                </span>
+                                ${subject.completed ? '<i class="fas fa-check-circle text-green-500"></i>' : '<i class="fas fa-clock text-yellow-500"></i>'}
+                            </div>
+                        </div>
+                        
+                        <p class="text-gray-600 text-sm mb-4">${subject.comment}</p>
+                        
+                        <div class="flex items-center justify-between text-sm text-gray-500">
+                            <span>${subject.hours} часов</span>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="editSubject(${subject.id})" class="p-1 text-gray-400 hover:text-blue-600 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteSubject(${subject.id})" class="p-1 text-gray-400 hover:text-red-600 transition-colors">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Анимация появления предметов
+            anime({
+                targets: '.grade-card',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 600,
+                delay: (el, i) => 100 * i
+            });
+        }
+
+        function addSubject() {
+            const name = document.getElementById('subject-name').value.trim();
+            const semester = parseInt(document.getElementById('subject-semester').value);
+            const type = document.getElementById('subject-type').value;
+            const grade = parseInt(document.getElementById('subject-grade').value);
+            const completed = document.getElementById('subject-completed').checked;
+            const hours = parseInt(document.getElementById('subject-hours').value) || 72;
+            const comment = document.getElementById('subject-comment').value.trim() || 'Нет комментария';
+            
+            if (!name || !grade || grade < 2 || grade > 5) {
+                showNotification('Пожалуйста, заполните все обязательные поля корректно', 'error');
+                return;
+            }
+            
+            const newSubject = {
+                id: Date.now(),
+                name: name,
+                semester: semester,
+                type: type,
+                grade: grade,
+                completed: completed,
+                hours: hours,
+                comment: comment
+            };
+            
+            currentSubjects.unshift(newSubject);
+            renderSubjects();
+            updateGPA();
+            
+            clearSubjectForm();
+            showNotification('Предмет добавлен!', 'success');
+        }
+
+        function clearSubjectForm() {
+            document.getElementById('subject-name').value = '';
+            document.getElementById('subject-semester').value = '4';
+            document.getElementById('subject-type').value = 'exam';
+            document.getElementById('subject-grade').value = '';
+            document.getElementById('subject-completed').checked = false;
+            document.getElementById('subject-hours').value = '';
+            document.getElementById('subject-comment').value = '';
+        }
+
+        function editSubject(id) {
+            showNotification('Функция редактирования временно недоступна', 'info');
+        }
+
+        function deleteSubject(id) {
+            if (confirm('Вы уверены, что хотите удалить этот предмет?')) {
+                currentSubjects = currentSubjects.filter(s => s.id !== id);
+                renderSubjects();
+                updateGPA();
+                showNotification('Предмет удален', 'success');
+            }
+        }
+
+        function updateGPA() {
+            const completedSubjects = currentSubjects.filter(s => s.completed);
+            if (completedSubjects.length === 0) return;
+            
+            const totalGrade = completedSubjects.reduce((sum, subject) => sum + subject.grade, 0);
+            const gpa = (totalGrade / completedSubjects.length).toFixed(2);
+            
+            // Update GPA display
+            document.querySelector('.gpa-display').textContent = gpa;
+            
+            // Update statistics
+            const excellent = completedSubjects.filter(s => s.grade === 5).length;
+            const good = completedSubjects.filter(s => s.grade === 4).length;
+            const satisfactory = completedSubjects.filter(s => s.grade === 3).length;
+            const poor = completedSubjects.filter(s => s.grade === 2).length;
+            
+            // Update stats in the header
+            const stats = document.querySelectorAll('.text-2xl.font-bold');
+            if (stats.length >= 4) {
+                stats[0].textContent = completedSubjects.length;
+                stats[1].textContent = excellent;
+                stats[2].textContent = good;
+                stats[3].textContent = satisfactory;
+            }
+        }
+
+        function calculateNeededGrades() {
+            const currentGPA = parseFloat(document.getElementById('current-gpa').value);
+            const totalSubjects = parseInt(document.getElementById('total-subjects').value);
+            const targetGPA = parseFloat(document.getElementById('target-gpa').value);
+            const remainingSubjects = parseInt(document.getElementById('remaining-subjects').value);
+            
+            if (!currentGPA || !totalSubjects || !targetGPA || !remainingSubjects) {
+                showNotification('Пожалуйста, заполните все поля', 'error');
+                return;
+            }
+            
+            const currentTotal = currentGPA * totalSubjects;
+            const neededTotal = targetGPA * (totalSubjects + remainingSubjects);
+            const neededAverage = (neededTotal - currentTotal) / remainingSubjects;
+            
+            const resultDiv = document.getElementById('calculation-result');
+            const contentDiv = document.getElementById('calculation-content');
+            
+            let message = '';
+            let colorClass = '';
+            
+            if (neededAverage <= 5) {
+                message = `Для достижения GPA ${targetGPA} нужно получить средний балл ${neededAverage.toFixed(2)} по ${remainingSubjects} оставшимся предметам.`;
+                colorClass = neededAverage <= 4.5 ? 'text-green-200' : 'text-yellow-200';
+            } else {
+                message = `Невозможно достичь GPA ${targetGPA} с ${remainingSubjects} оставшимися предметами. Максимально возможный GPA: ${((currentTotal + remainingSubjects * 5) / (totalSubjects + remainingSubjects)).toFixed(2)}`;
+                colorClass = 'text-red-200';
+            }
+            
+            contentDiv.innerHTML = `<p class="${colorClass}">${message}</p>`;
+            resultDiv.classList.remove('hidden');
+            
+            // Анимация появления результата
+            anime({
+                targets: resultDiv,
+                scale: [0.95, 1],
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutBack'
+            });
+        }
+
+        function exportGPA() {
+            const data = {
+                subjects: currentSubjects,
+                gpa: calculateGPA(),
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'gpa-data.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showNotification('Данные GPA экспортированы', 'success');
+        }
+
+        function calculateGPA() {
+            const completedSubjects = currentSubjects.filter(s => s.completed);
+            if (completedSubjects.length === 0) return 0;
+            
+            const totalGrade = completedSubjects.reduce((sum, subject) => sum + subject.grade, 0);
+            return (totalGrade / completedSubjects.length).toFixed(2);
+        }
+
+        // Helper functions
+        function getGradeClass(grade) {
+            if (grade === 5) return 'excellent';
+            if (grade === 4) return 'good';
+            if (grade === 3) return 'satisfactory';
+            return 'poor';
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                exam: 'Экзамен',
+                test: 'Зачет',
+                coursework: 'Курсовая',
+                project: 'Проект'
+            };
+            return labels[type] || type;
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const colors = {
+                success: 'bg-green-500',
+                warning: 'bg-yellow-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            const icons = {
+                success: 'fas fa-check-circle',
+                warning: 'fas fa-exclamation-triangle',
+                error: 'fas fa-times-circle',
+                info: 'fas fa-info-circle'
+            };
+            
+            notification.className = `fixed top-20 right-4 ${colors[type]} text-white px-6 py-4 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform duration-300`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i class="${icons[type]} text-xl"></i>
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-white hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>

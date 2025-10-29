@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Файлы - GroupHub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563EB;
+            --secondary: #64748B;
+            --background: #F8FAFC;
+            --text: #1E293B;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .file-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .file-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-zone.dragover {
+            border-color: var(--primary);
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--primary);
+        }
+        
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 1px;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary), #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        
+        .filter-tag {
+            transition: all 0.2s ease;
+        }
+        
+        .filter-tag.active {
+            background: var(--primary);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-users text-2xl gradient-text"></i>
+                        <span class="text-xl font-bold gradient-text">GroupHub</span>
+                    </div>
+                    <span class="text-sm text-gray-600">ИС-23</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Расписание</a>
+                    <a href="files.html" class="nav-link active text-sm font-medium">Файлы</a>
+                    <a href="announcements.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Объявления</a>
+                    <a href="deadlines.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Дедлайны</a>
+                    <a href="gpa.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">GPA</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-bell text-gray-600"></i>
+                    </button>
+                    <img src="./resources/student-1.jpg" alt="Avatar" class="w-8 h-8 rounded-full object-cover">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center text-white">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">Файлы группы</h1>
+                <p class="text-xl opacity-90 max-w-2xl mx-auto">
+                    Обмен учебными материалами, конспектами и методичками в одном месте
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Upload Section -->
+    <section class="pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-8 mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Загрузить файлы</h2>
+                
+                <div id="upload-zone" class="upload-zone rounded-xl p-12 text-center mb-6">
+                    <div class="mb-4">
+                        <i class="fas fa-cloud-upload-alt text-6xl text-gray-400"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-700 mb-2">Перетащите файлы сюда</h3>
+                    <p class="text-gray-500 mb-4">или нажмите для выбора файлов</p>
+                    <button onclick="document.getElementById('file-input').click()" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Выбрать файлы
+                    </button>
+                    <input type="file" id="file-input" multiple accept="*/*" class="hidden">
+                </div>
+                
+                <div id="upload-progress" class="hidden">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-medium text-gray-700">Загрузка файлов...</span>
+                        <span id="progress-text" class="text-sm text-gray-500">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progress-bar" class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filters and Search -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <div class="flex flex-wrap gap-2">
+                        <button class="filter-tag active px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="all">
+                            Все файлы
+                        </button>
+                        <button class="filter-tag px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="lecture">
+                            Лекции
+                        </button>
+                        <button class="filter-tag px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="practice">
+                            Практики
+                        </button>
+                        <button class="filter-tag px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="lab">
+                            Лабораторные
+                        </button>
+                        <button class="filter-tag px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200" data-filter="method">
+                            Методички
+                        </button>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <input type="text" id="search-input" placeholder="Поиск файлов..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <button onclick="toggleView()" class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            <i id="view-toggle" class="fas fa-th-large text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Files Grid -->
+    <section class="pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div id="files-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Files will be populated by JavaScript -->
+            </div>
+            
+            <div id="no-files" class="hidden text-center py-20">
+                <i class="fas fa-folder-open text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-2xl font-semibold text-gray-700 mb-2">Файлы не найдены</h3>
+                <p class="text-gray-500">Попробуйте изменить фильтры или поиск</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- File Preview Modal -->
+    <div id="file-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modal-title" class="text-2xl font-bold text-gray-900"></h3>
+                <button onclick="closeFileModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div id="modal-content" class="space-y-4">
+                <!-- Content will be populated by JavaScript -->
+            </div>
+            
+            <div class="flex space-x-4 mt-8">
+                <button onclick="downloadFile()" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-download mr-2"></i>Скачать
+                </button>
+                <button onclick="shareFile()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                    <i class="fas fa-share mr-2"></i>Поделиться
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <i class="fas fa-users text-2xl text-blue-400"></i>
+                    <span class="text-2xl font-bold">GroupHub</span>
+                </div>
+                <p class="text-gray-400 mb-4">Групповой цифровой хаб для студентов колледжа</p>
+                <p class="text-sm text-gray-500">© 2025 GroupHub. Создано для учебной практики.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Sample files data
+        const sampleFiles = [
+            {
+                id: 1,
+                name: 'Лекция 5 - Базы данных.pdf',
+                type: 'lecture',
+                size: '2.4 MB',
+                author: 'Анна К.',
+                date: '2025-10-28',
+                downloads: 12,
+                description: 'Лекция по нормализации баз данных и проектированию схем',
+                icon: 'fas fa-file-pdf',
+                color: 'text-red-500'
+            },
+            {
+                id: 2,
+                name: 'Практика 3 - Алгоритмы.js',
+                type: 'practice',
+                size: '15.2 KB',
+                author: 'Иван М.',
+                date: '2025-10-27',
+                downloads: 8,
+                description: 'Реализация сортировок и поиска на JavaScript',
+                icon: 'fas fa-file-code',
+                color: 'text-yellow-500'
+            },
+            {
+                id: 3,
+                name: 'Методичка - Веб-технологии.docx',
+                type: 'method',
+                size: '1.8 MB',
+                author: 'Мария С.',
+                date: '2025-10-26',
+                downloads: 25,
+                description: 'Полное руководство по современным веб-технологиям',
+                icon: 'fas fa-file-word',
+                color: 'text-blue-500'
+            },
+            {
+                id: 4,
+                name: 'Лабораторная 4 - HTML/CSS.zip',
+                type: 'lab',
+                size: '5.1 MB',
+                author: 'Петр Л.',
+                date: '2025-10-25',
+                downloads: 15,
+                description: 'Архив с исходниками лабораторной работы по веб-разработке',
+                icon: 'fas fa-file-archive',
+                color: 'text-purple-500'
+            },
+            {
+                id: 5,
+                name: 'Лекция 6 - Математика.pdf',
+                type: 'lecture',
+                size: '3.2 MB',
+                author: 'Ольга Р.',
+                date: '2025-10-24',
+                downloads: 18,
+                description: 'Теория вероятностей и математическая статистика',
+                icon: 'fas fa-file-pdf',
+                color: 'text-red-500'
+            },
+            {
+                id: 6,
+                name: 'Практика 5 - React.js.jsx',
+                type: 'practice',
+                size: '28.5 KB',
+                author: 'Дмитрий Н.',
+                date: '2025-10-23',
+                downloads: 22,
+                description: 'Компоненты React и state management',
+                icon: 'fas fa-file-code',
+                color: 'text-yellow-500'
+            },
+            {
+                id: 7,
+                name: 'Методичка - Алгоритмы.pdf',
+                type: 'method',
+                size: '4.7 MB',
+                author: 'Сергей В.',
+                date: '2025-10-22',
+                downloads: 31,
+                description: 'Подробное описание алгоритмов и структур данных',
+                icon: 'fas fa-file-pdf',
+                color: 'text-red-500'
+            },
+            {
+                id: 8,
+                name: 'Лабораторная 3 - Node.js.zip',
+                type: 'lab',
+                size: '12.3 MB',
+                author: 'Наталья К.',
+                date: '2025-10-21',
+                downloads: 9,
+                description: 'Серверная разработка с использованием Node.js и Express',
+                icon: 'fas fa-file-archive',
+                color: 'text-purple-500'
+            },
+            {
+                id: 9,
+                name: 'Презентация - Базы данных.pptx',
+                type: 'lecture',
+                size: '8.9 MB',
+                author: 'Алексей М.',
+                date: '2025-10-20',
+                downloads: 14,
+                description: 'Презентация к лекции по архитектуре баз данных',
+                icon: 'fas fa-file-powerpoint',
+                color: 'text-orange-500'
+            },
+            {
+                id: 10,
+                name: 'Практика 4 - Python.py',
+                type: 'practice',
+                size: '18.7 KB',
+                author: 'Елена П.',
+                date: '2025-10-19',
+                downloads: 19,
+                description: 'Работа с данными и анализ на Python',
+                icon: 'fas fa-file-code',
+                color: 'text-yellow-500'
+            },
+            {
+                id: 11,
+                name: 'Методичка - Git и GitHub.pdf',
+                type: 'method',
+                size: '1.2 MB',
+                author: 'Игорь С.',
+                date: '2025-10-18',
+                downloads: 42,
+                description: 'Руководство по системе контроля версий Git',
+                icon: 'fas fa-file-pdf',
+                color: 'text-red-500'
+            },
+            {
+                id: 12,
+                name: 'Лабораторная 5 - Docker.zip',
+                type: 'lab',
+                size: '15.6 MB',
+                author: 'Виктория Л.',
+                date: '2025-10-17',
+                downloads: 7,
+                description: 'Контейнеризация приложений с Docker',
+                icon: 'fas fa-file-archive',
+                color: 'text-purple-500'
+            }
+        ];
+
+        let currentFiles = [...sampleFiles];
+        let currentFilter = 'all';
+        let currentView = 'grid';
+        let currentFile = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeFiles();
+            initializeUpload();
+            initializeFilters();
+            initializeSearch();
+            initializeAnimations();
+        });
+
+        function initializeAnimations() {
+            anime({
+                targets: '.glass-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 1000,
+                delay: (el, i) => 200 * i
+            });
+        }
+
+        function initializeFiles() {
+            renderFiles(currentFiles);
+        }
+
+        function renderFiles(files) {
+            const container = document.getElementById('files-container');
+            const noFiles = document.getElementById('no-files');
+            
+            if (files.length === 0) {
+                container.classList.add('hidden');
+                noFiles.classList.remove('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            noFiles.classList.add('hidden');
+            
+            container.innerHTML = files.map(file => `
+                <div class="file-card glass-card rounded-2xl p-6 hover-lift" onclick="openFileModal(${file.id})">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
+                            <i class="${file.icon} text-2xl ${file.color}"></i>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm text-gray-500">${file.size}</div>
+                            <div class="text-xs text-gray-400">${file.downloads} скач.</div>
+                        </div>
+                    </div>
+                    
+                    <h3 class="font-semibold text-gray-900 mb-2 line-clamp-2">${file.name}</h3>
+                    <p class="text-sm text-gray-600 mb-4 line-clamp-2">${file.description}</p>
+                    
+                    <div class="flex items-center justify-between text-xs text-gray-500">
+                        <span>${file.author}</span>
+                        <span>${formatDate(file.date)}</span>
+                    </div>
+                    
+                    <div class="mt-4 flex space-x-2">
+                        <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">
+                            ${getTypeLabel(file.type)}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Анимация появления файлов
+            anime({
+                targets: '.file-card',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 600,
+                delay: (el, i) => 100 * i
+            });
+        }
+
+        function initializeUpload() {
+            const uploadZone = document.getElementById('upload-zone');
+            const fileInput = document.getElementById('file-input');
+            
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+            
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+            
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+            
+            uploadZone.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+        }
+
+        function handleFiles(files) {
+            const progressContainer = document.getElementById('upload-progress');
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+            
+            progressContainer.classList.remove('hidden');
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress > 100) progress = 100;
+                
+                progressBar.style.width = progress + '%';
+                progressText.textContent = Math.round(progress) + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        progressContainer.classList.add('hidden');
+                        showNotification('Файлы загружены успешно!', 'success');
+                        
+                        // Добавление новых файлов в список
+                        Array.from(files).forEach((file, index) => {
+                            const newFile = {
+                                id: Date.now() + index,
+                                name: file.name,
+                                type: 'practice',
+                                size: formatFileSize(file.size),
+                                author: 'Вы',
+                                date: new Date().toISOString().split('T')[0],
+                                downloads: 0,
+                                description: 'Новый файл',
+                                icon: getFileIcon(file.name),
+                                color: getFileColor(file.name)
+                            };
+                            currentFiles.unshift(newFile);
+                        });
+                        
+                        renderFiles(currentFiles);
+                    }, 500);
+                }
+            }, 200);
+        }
+
+        function initializeFilters() {
+            const filterButtons = document.querySelectorAll('.filter-tag');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Update active state
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    // Filter files
+                    currentFilter = button.dataset.filter;
+                    filterFiles();
+                });
+            });
+        }
+
+        function initializeSearch() {
+            const searchInput = document.getElementById('search-input');
+            
+            searchInput.addEventListener('input', (e) => {
+                filterFiles(e.target.value);
+            });
+        }
+
+        function filterFiles(searchTerm = '') {
+            let filtered = currentFiles;
+            
+            // Apply type filter
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(file => file.type === currentFilter);
+            }
+            
+            // Apply search filter
+            if (searchTerm) {
+                filtered = filtered.filter(file => 
+                    file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    file.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    file.author.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+            }
+            
+            renderFiles(filtered);
+        }
+
+        function openFileModal(fileId) {
+            const file = currentFiles.find(f => f.id === fileId);
+            if (!file) return;
+            
+            currentFile = file;
+            const modal = document.getElementById('file-modal');
+            const title = document.getElementById('modal-title');
+            const content = document.getElementById('modal-content');
+            
+            title.textContent = file.name;
+            content.innerHTML = `
+                <div class="flex items-center space-x-4 mb-6">
+                    <div class="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <i class="${file.icon} text-3xl ${file.color}"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-500">${file.size}</div>
+                        <div class="text-sm text-gray-500">${formatDate(file.date)}</div>
+                        <div class="text-sm text-gray-500">${file.downloads} скачиваний</div>
+                    </div>
+                </div>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Описание</label>
+                        <p class="text-gray-600">${file.description}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Автор</label>
+                        <p class="text-gray-600">${file.author}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Тип</label>
+                        <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
+                            ${getTypeLabel(file.type)}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                    <h4 class="font-semibold text-gray-900 mb-2">Предпросмотр недоступен</h4>
+                    <p class="text-sm text-gray-600">Для просмотра содержимого скачайте файл</p>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            
+            // Анимация появления
+            anime({
+                targets: modal.querySelector('.bg-white'),
+                scale: [0.95, 1],
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutBack'
+            });
+        }
+
+        function closeFileModal() {
+            const modal = document.getElementById('file-modal');
+            anime({
+                targets: modal.querySelector('.bg-white'),
+                scale: [1, 0.95],
+                opacity: [1, 0],
+                duration: 200,
+                easing: 'easeInQuad',
+                complete: () => modal.classList.add('hidden')
+            });
+        }
+
+        function downloadFile() {
+            if (currentFile) {
+                showNotification('Файл скачивается...', 'info');
+                currentFile.downloads++;
+                
+                // Симуляция скачивания
+                setTimeout(() => {
+                    showNotification('Файл успешно скачан!', 'success');
+                    renderFiles(currentFiles);
+                }, 1000);
+            }
+        }
+
+        function shareFile() {
+            if (currentFile && navigator.share) {
+                navigator.share({
+                    title: currentFile.name,
+                    text: currentFile.description,
+                    url: window.location.href
+                });
+            } else {
+                // Fallback: copy link to clipboard
+                navigator.clipboard.writeText(window.location.href);
+                showNotification('Ссылка скопирована в буфер обмена!', 'success');
+            }
+        }
+
+        function toggleView() {
+            const container = document.getElementById('files-container');
+            const toggle = document.getElementById('view-toggle');
+            
+            if (currentView === 'grid') {
+                currentView = 'list';
+                toggle.className = 'fas fa-list text-gray-600';
+                container.className = 'space-y-4';
+            } else {
+                currentView = 'grid';
+                toggle.className = 'fas fa-th-large text-gray-600';
+                container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6';
+            }
+            
+            renderFiles(currentFiles);
+        }
+
+        // Helper functions
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                lecture: 'Лекция',
+                practice: 'Практика',
+                lab: 'Лабораторная',
+                method: 'Методичка'
+            };
+            return labels[type] || type;
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                pdf: 'fas fa-file-pdf',
+                doc: 'fas fa-file-word',
+                docx: 'fas fa-file-word',
+                ppt: 'fas fa-file-powerpoint',
+                pptx: 'fas fa-file-powerpoint',
+                xls: 'fas fa-file-excel',
+                xlsx: 'fas fa-file-excel',
+                zip: 'fas fa-file-archive',
+                rar: 'fas fa-file-archive',
+                js: 'fas fa-file-code',
+                jsx: 'fas fa-file-code',
+                py: 'fas fa-file-code',
+                html: 'fas fa-file-code',
+                css: 'fas fa-file-code'
+            };
+            return icons[ext] || 'fas fa-file';
+        }
+
+        function getFileColor(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const colors = {
+                pdf: 'text-red-500',
+                doc: 'text-blue-500',
+                docx: 'text-blue-500',
+                ppt: 'text-orange-500',
+                pptx: 'text-orange-500',
+                xls: 'text-green-500',
+                xlsx: 'text-green-500',
+                zip: 'text-purple-500',
+                rar: 'text-purple-500',
+                js: 'text-yellow-500',
+                jsx: 'text-yellow-500',
+                py: 'text-blue-600',
+                html: 'text-orange-600',
+                css: 'text-blue-700'
+            };
+            return colors[ext] || 'text-gray-500';
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const colors = {
+                success: 'bg-green-500',
+                warning: 'bg-yellow-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            const icons = {
+                success: 'fas fa-check-circle',
+                warning: 'fas fa-exclamation-triangle',
+                error: 'fas fa-times-circle',
+                info: 'fas fa-info-circle'
+            };
+            
+            notification.className = `fixed top-20 right-4 ${colors[type]} text-white px-6 py-4 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform duration-300`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i class="${icons[type]} text-xl"></i>
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-white hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>

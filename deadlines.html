@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дедлайны - GroupHub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563EB;
+            --secondary: #64748B;
+            --background: #F8FAFC;
+            --text: #1E293B;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .task-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .task-card.completed {
+            opacity: 0.7;
+        }
+        
+        .task-card.completed .task-title {
+            text-decoration: line-through;
+        }
+        
+        .priority-high {
+            border-left: 4px solid #EF4444;
+        }
+        
+        .priority-medium {
+            border-left: 4px solid #F59E0B;
+        }
+        
+        .priority-low {
+            border-left: 4px solid #10B981;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--primary);
+        }
+        
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 1px;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary), #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .calendar-day {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .calendar-day:hover {
+            background: #EBF4FF;
+        }
+        
+        .calendar-day.has-tasks {
+            background: #DBEAFE;
+            color: #1E40AF;
+            font-weight: 600;
+        }
+        
+        .calendar-day.today {
+            background: #2563EB;
+            color: white;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+            transform-origin: 50% 50%;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-users text-2xl gradient-text"></i>
+                        <span class="text-xl font-bold gradient-text">GroupHub</span>
+                    </div>
+                    <span class="text-sm text-gray-600">ИС-23</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Расписание</a>
+                    <a href="files.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Файлы</a>
+                    <a href="announcements.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">Объявления</a>
+                    <a href="deadlines.html" class="nav-link active text-sm font-medium">Дедлайны</a>
+                    <a href="gpa.html" class="nav-link text-sm font-medium text-gray-600 hover:text-gray-900">GPA</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-bell text-gray-600"></i>
+                    </button>
+                    <img src="./resources/student-1.jpg" alt="Avatar" class="w-8 h-8 rounded-full object-cover">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center text-white">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">Трекер дедлайнов</h1>
+                <p class="text-xl opacity-90 max-w-2xl mx-auto">
+                    Не пропустите важные сроки сдачи работ и проектов
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Task -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-6 mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Добавить задачу</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="loadTaskTemplate()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-file-import mr-2"></i>Шаблон
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Название задачи</label>
+                            <input type="text" id="task-title" placeholder="Введите название задачи..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Предмет</label>
+                                <select id="task-subject" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Выберите предмет</option>
+                                    <option value="programming">Программирование</option>
+                                    <option value="databases">Базы данных</option>
+                                    <option value="web">Веб-технологии</option>
+                                    <option value="algorithms">Алгоритмы</option>
+                                    <option value="math">Математика</option>
+                                    <option value="english">Английский</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Тип работы</label>
+                                <select id="task-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Выберите тип</option>
+                                    <option value="lab">Лабораторная</option>
+                                    <option value="coursework">Курсовая</option>
+                                    <option value="project">Проект</option>
+                                    <option value="essay">Эссе</option>
+                                    <option value="exam">Экзамен</option>
+                                    <option value="test">Контрольная</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Описание</label>
+                            <textarea id="task-description" placeholder="Опишите задачу..." rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Дата дедлайна</label>
+                                <input type="date" id="task-deadline" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Приоритет</label>
+                                <select id="task-priority" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="low">Низкий</option>
+                                    <option value="medium" selected>Средний</option>
+                                    <option value="high">Высокий</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Напоминание</label>
+                            <select id="task-reminder" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="none">Без напоминания</option>
+                                <option value="1h">За 1 час</option>
+                                <option value="3h">За 3 часа</option>
+                                <option value="1d">За 1 день</option>
+                                <option value="3d">За 3 дня</option>
+                                <option value="1w">За 1 неделю</option>
+                            </select>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3 pt-4">
+                            <input type="checkbox" id="task-group" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <label for="task-group" class="text-sm text-gray-700">Групповая работа</label>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-4 pt-4">
+                            <button onclick="clearTaskForm()" class="px-6 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                                Очистить
+                            </button>
+                            <button onclick="addTask()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-plus mr-2"></i>Добавить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Statistics and Calendar -->
+    <section class="pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Statistics -->
+                <div class="lg:col-span-2">
+                    <div class="glass-card rounded-2xl p-6 mb-8">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Статистика</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                            <div class="text-center">
+                                <div class="relative inline-flex items-center justify-center w-20 h-20">
+                                    <svg class="w-20 h-20 progress-ring">
+                                        <circle cx="40" cy="40" r="32" stroke="#E5E7EB" stroke-width="6" fill="transparent"/>
+                                        <circle id="completed-circle" cx="40" cy="40" r="32" stroke="#10B981" stroke-width="6" fill="transparent" stroke-dasharray="201.06" stroke-dashoffset="120.64" class="progress-ring-circle"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex items-center justify-center">
+                                        <span class="text-lg font-bold text-gray-900">40%</span>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg font-semibold text-gray-900 mt-2">Выполнено</h3>
+                                <p class="text-sm text-gray-600">6 из 15 задач</p>
+                            </div>
+                            
+                            <div class="text-center">
+                                <div class="relative inline-flex items-center justify-center w-20 h-20">
+                                    <svg class="w-20 h-20 progress-ring">
+                                        <circle cx="40" cy="40" r="32" stroke="#E5E7EB" stroke-width="6" fill="transparent"/>
+                                        <circle id="urgent-circle" cx="40" cy="40" r="32" stroke="#EF4444" stroke-width="6" fill="transparent" stroke-dasharray="201.06" stroke-dashoffset="80.42" class="progress-ring-circle"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex items-center justify-center">
+                                        <span class="text-lg font-bold text-gray-900">60%</span>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg font-semibold text-gray-900 mt-2">Срочные</h3>
+                                <p class="text-sm text-gray-600">3 задачи</p>
+                            </div>
+                            
+                            <div class="text-center">
+                                <div class="relative inline-flex items-center justify-center w-20 h-20">
+                                    <svg class="w-20 h-20 progress-ring">
+                                        <circle cx="40" cy="40" r="32" stroke="#E5E7EB" stroke-width="6" fill="transparent"/>
+                                        <circle id="week-circle" cx="40" cy="40" r="32" stroke="#2563EB" stroke-width="6" fill="transparent" stroke-dasharray="201.06" stroke-dashoffset="100.53" class="progress-ring-circle"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex items-center justify-center">
+                                        <span class="text-lg font-bold text-gray-900">50%</span>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg font-semibold text-gray-900 mt-2">На неделе</h3>
+                                <p class="text-sm text-gray-600">5 задач</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Chart -->
+                        <div id="deadlines-chart" style="height: 300px;"></div>
+                    </div>
+                </div>
+                
+                <!-- Calendar -->
+                <div>
+                    <div class="glass-card rounded-2xl p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-gray-900">Календарь</h2>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="previousMonth()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                    <i class="fas fa-chevron-left text-gray-600"></i>
+                                </button>
+                                <span id="current-month" class="text-sm font-medium text-gray-700">Октябрь 2025</span>
+                                <button onclick="nextMonth()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                    <i class="fas fa-chevron-right text-gray-600"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-7 gap-1 mb-4">
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Пн</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Вт</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Ср</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Чт</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Пт</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Сб</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Вс</div>
+                        </div>
+                        
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-1">
+                            <!-- Calendar days will be populated by JavaScript -->
+                        </div>
+                        
+                        <div class="mt-6 space-y-2">
+                            <div class="flex items-center space-x-2 text-sm">
+                                <div class="w-3 h-3 bg-blue-600 rounded-full"></div>
+                                <span class="text-gray-600">Сегодня</span>
+                            </div>
+                            <div class="flex items-center space-x-2 text-sm">
+                                <div class="w-3 h-3 bg-blue-200 rounded-full"></div>
+                                <span class="text-gray-600">Есть задачи</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tasks List -->
+    <section class="pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Задачи</h2>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" id="show-completed" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <label for="show-completed" class="text-sm text-gray-700">Показывать выполненные</label>
+                        </div>
+                        
+                        <select id="sort-tasks" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                            <option value="deadline">По дате</option>
+                            <option value="priority">По приоритету</option>
+                            <option value="subject">По предмету</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="tasks-container" class="space-y-4">
+                    <!-- Tasks will be populated by JavaScript -->
+                </div>
+                
+                <div id="no-tasks" class="hidden text-center py-20">
+                    <i class="fas fa-tasks text-6xl text-gray-300 mb-4"></i>
+                    <h3 class="text-2xl font-semibold text-gray-700 mb-2">Нет задач</h3>
+                    <p class="text-gray-500">Добавьте первую задачу, чтобы начать отслеживание</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <i class="fas fa-users text-2xl text-blue-400"></i>
+                    <span class="text-2xl font-bold">GroupHub</span>
+                </div>
+                <p class="text-gray-400 mb-4">Групповой цифровой хаб для студентов колледжа</p>
+                <p class="text-sm text-gray-500">© 2025 GroupHub. Создано для учебной практики.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Sample tasks data
+        const sampleTasks = [
+            {
+                id: 1,
+                title: 'Курсовая работа - Веб-технологии',
+                subject: 'web',
+                type: 'coursework',
+                description: 'Разработка веб-приложения для управления задачами с использованием React и Node.js',
+                deadline: '2025-11-05',
+                priority: 'high',
+                isGroup: false,
+                completed: false,
+                reminder: '3d',
+                progress: 75
+            },
+            {
+                id: 2,
+                title: 'Лабораторная работа 5 - Базы данных',
+                subject: 'databases',
+                type: 'lab',
+                description: 'Проектирование и реализация базы данных для системы управления библиотекой',
+                deadline: '2025-10-30',
+                priority: 'high',
+                isGroup: false,
+                completed: false,
+                reminder: '1d',
+                progress: 90
+            },
+            {
+                id: 3,
+                title: 'Проект - Алгоритмы сортировки',
+                subject: 'algorithms',
+                type: 'project',
+                description: 'Сравнительный анализ алгоритмов сортировки на разных типах данных',
+                deadline: '2025-11-10',
+                priority: 'medium',
+                isGroup: true,
+                completed: false,
+                reminder: '1w',
+                progress: 30
+            },
+            {
+                id: 4,
+                title: 'Контрольная работа - Математика',
+                subject: 'math',
+                type: 'test',
+                description: 'Тема: дифференциальные уравнения и их приложения',
+                deadline: '2025-11-15',
+                priority: 'medium',
+                isGroup: false,
+                completed: false,
+                reminder: '3d',
+                progress: 0
+            },
+            {
+                id: 5,
+                title: 'Эссе - История программирования',
+                subject: 'programming',
+                type: 'essay',
+                description: 'Развитие языков программирования: от машинного кода до современных языков',
+                deadline: '2025-11-20',
+                priority: 'low',
+                isGroup: false,
+                completed: false,
+                reminder: 'none',
+                progress: 10
+            },
+            {
+                id: 6,
+                title: 'Лабораторная работа 4 - HTML/CSS',
+                subject: 'web',
+                type: 'lab',
+                description: 'Создание адаптивного макета веб-сайта',
+                deadline: '2025-10-25',
+                priority: 'low',
+                isGroup: false,
+                completed: true,
+                reminder: 'none',
+                progress: 100
+            }
+        ];
+
+        let currentTasks = [...sampleTasks];
+        let currentMonth = 9; // October (0-indexed)
+        let currentYear = 2025;
+        let showCompleted = false;
+        let currentSort = 'deadline';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDeadlines();
+            initializeCalendar();
+            initializeChart();
+            initializeFilters();
+            initializeAnimations();
+        });
+
+        function initializeAnimations() {
+            anime({
+                targets: '.glass-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 1000,
+                delay: (el, i) => 200 * i
+            });
+        }
+
+        function initializeDeadlines() {
+            renderTasks();
+            updateStatistics();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            const noTasks = document.getElementById('no-tasks');
+            
+            let filteredTasks = currentTasks;
+            
+            if (!showCompleted) {
+                filteredTasks = filteredTasks.filter(task => !task.completed);
+            }
+            
+            if (filteredTasks.length === 0) {
+                container.classList.add('hidden');
+                noTasks.classList.remove('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            noTasks.classList.add('hidden');
+            
+            // Sort tasks
+            filteredTasks.sort((a, b) => {
+                if (currentSort === 'deadline') {
+                    return new Date(a.deadline) - new Date(b.deadline);
+                } else if (currentSort === 'priority') {
+                    const priorityOrder = { high: 3, medium: 2, low: 1 };
+                    return priorityOrder[b.priority] - priorityOrder[a.priority];
+                } else if (currentSort === 'subject') {
+                    return a.subject.localeCompare(b.subject);
+                }
+                return 0;
+            });
+            
+            container.innerHTML = filteredTasks.map(task => {
+                const daysLeft = getDaysUntilDeadline(task.deadline);
+                const priorityClass = `priority-${task.priority}`;
+                const isOverdue = daysLeft < 0;
+                const isUrgent = daysLeft <= 3 && daysLeft >= 0;
+                
+                return `
+                    <div class="task-card glass-card rounded-xl p-6 ${priorityClass} ${task.completed ? 'completed' : ''} hover-lift">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex items-center space-x-4">
+                                <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                                       onchange="toggleTask(${task.id})" 
+                                       class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                                
+                                <div>
+                                    <h3 class="task-title text-lg font-semibold text-gray-900 mb-1">${task.title}</h3>
+                                    <div class="flex items-center space-x-3 text-sm text-gray-500">
+                                        <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">
+                                            ${getSubjectLabel(task.subject)}
+                                        </span>
+                                        <span class="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs">
+                                            ${getTypeLabel(task.type)}
+                                        </span>
+                                        ${task.isGroup ? '<span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">Группа</span>' : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-right">
+                                <div class="text-sm font-medium ${isOverdue ? 'text-red-600' : isUrgent ? 'text-orange-600' : 'text-gray-600'}">
+                                    ${isOverdue ? 'Просрочено' : daysLeft === 0 ? 'Сегодня' : daysLeft === 1 ? 'Завтра' : `${daysLeft} дн.`}
+                                </div>
+                                <div class="text-xs text-gray-500">${formatDate(task.deadline)}</div>
+                            </div>
+                        </div>
+                        
+                        <p class="text-gray-600 mb-4">${task.description}</p>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs text-gray-500">Прогресс:</span>
+                                    <div class="w-24 h-2 bg-gray-200 rounded-full">
+                                        <div class="h-2 bg-blue-600 rounded-full" style="width: ${task.progress}%"></div>
+                                    </div>
+                                    <span class="text-xs text-gray-600">${task.progress}%</span>
+                                </div>
+                                
+                                <div class="flex items-center space-x-1">
+                                    <div class="w-3 h-3 rounded-full ${getPriorityColor(task.priority)}"></div>
+                                    <span class="text-xs text-gray-600">${getPriorityLabel(task.priority)}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-2">
+                                <button onclick="editTask(${task.id})" class="p-2 text-gray-400 hover:text-blue-600 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteTask(${task.id})" class="p-2 text-gray-400 hover:text-red-600 transition-colors">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Анимация появления задач
+            anime({
+                targets: '.task-card',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 600,
+                delay: (el, i) => 100 * i
+            });
+        }
+
+        function initializeCalendar() {
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                              'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            
+            document.getElementById('current-month').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+            
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const today = new Date().getDate();
+            const currentMonthCheck = new Date().getMonth() === currentMonth && new Date().getFullYear() === currentYear;
+            
+            let html = '';
+            
+            // Empty cells for days before the first day of the month
+            for (let i = 0; i < (firstDay === 0 ? 6 : firstDay - 1); i++) {
+                html += '<div class="calendar-day p-2 text-center text-gray-400"></div>';
+            }
+            
+            // Days of the month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const hasTasks = currentTasks.some(task => {
+                    const taskDate = new Date(task.deadline);
+                    return taskDate.getDate() === day && 
+                           taskDate.getMonth() === currentMonth && 
+                           taskDate.getFullYear() === currentYear;
+                });
+                
+                const isToday = currentMonthCheck && day === today;
+                
+                let classes = 'calendar-day p-2 text-center text-sm rounded-lg';
+                if (isToday) classes += ' today';
+                else if (hasTasks) classes += ' has-tasks';
+                
+                html += `<div class="${classes}" onclick="selectDate(${day})">${day}</div>`;
+            }
+            
+            grid.innerHTML = html;
+        }
+
+        function initializeChart() {
+            const chartDom = document.getElementById('deadlines-chart');
+            const myChart = echarts.init(chartDom);
+            
+            const option = {
+                title: {
+                    text: 'Дедлайны по предметам',
+                    left: 'center',
+                    textStyle: {
+                        color: '#374151',
+                        fontSize: 16,
+                        fontWeight: 'bold'
+                    }
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)'
+                },
+                legend: {
+                    orient: 'horizontal',
+                    bottom: '0%',
+                    textStyle: {
+                        color: '#6B7280'
+                    }
+                },
+                series: [
+                    {
+                        name: 'Дедлайны',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        center: ['50%', '45%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: '18',
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: false
+                        },
+                        data: [
+                            { value: 3, name: 'Веб-технологии', itemStyle: { color: '#2563EB' } },
+                            { value: 2, name: 'Базы данных', itemStyle: { color: '#10B981' } },
+                            { value: 2, name: 'Алгоритмы', itemStyle: { color: '#F59E0B' } },
+                            { value: 1, name: 'Математика', itemStyle: { color: '#EF4444' } },
+                            { value: 1, name: 'Программирование', itemStyle: { color: '#8B5CF6' } }
+                        ]
+                    }
+                ]
+            };
+            
+            myChart.setOption(option);
+            
+            // Make chart responsive
+            window.addEventListener('resize', function() {
+                myChart.resize();
+            });
+        }
+
+        function initializeFilters() {
+            document.getElementById('show-completed').addEventListener('change', (e) => {
+                showCompleted = e.target.checked;
+                renderTasks();
+            });
+            
+            document.getElementById('sort-tasks').addEventListener('change', (e) => {
+                currentSort = e.target.value;
+                renderTasks();
+            });
+        }
+
+        function addTask() {
+            const title = document.getElementById('task-title').value.trim();
+            const subject = document.getElementById('task-subject').value;
+            const type = document.getElementById('task-type').value;
+            const description = document.getElementById('task-description').value.trim();
+            const deadline = document.getElementById('task-deadline').value;
+            const priority = document.getElementById('task-priority').value;
+            const reminder = document.getElementById('task-reminder').value;
+            const isGroup = document.getElementById('task-group').checked;
+            
+            if (!title || !subject || !type || !deadline) {
+                showNotification('Пожалуйста, заполните все обязательные поля', 'error');
+                return;
+            }
+            
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                subject: subject,
+                type: type,
+                description: description || 'Описание отсутствует',
+                deadline: deadline,
+                priority: priority,
+                isGroup: isGroup,
+                completed: false,
+                reminder: reminder,
+                progress: 0
+            };
+            
+            currentTasks.unshift(newTask);
+            renderTasks();
+            updateStatistics();
+            renderCalendar();
+            
+            clearTaskForm();
+            showNotification('Задача добавлена!', 'success');
+        }
+
+        function clearTaskForm() {
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-subject').value = '';
+            document.getElementById('task-type').value = '';
+            document.getElementById('task-description').value = '';
+            document.getElementById('task-deadline').value = '';
+            document.getElementById('task-priority').value = 'medium';
+            document.getElementById('task-reminder').value = 'none';
+            document.getElementById('task-group').checked = false;
+        }
+
+        function toggleTask(id) {
+            const task = currentTasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                task.progress = task.completed ? 100 : task.progress;
+                renderTasks();
+                updateStatistics();
+                
+                if (task.completed) {
+                    showNotification('Задача выполнена!', 'success');
+                }
+            }
+        }
+
+        function editTask(id) {
+            showNotification('Функция редактирования временно недоступна', 'info');
+        }
+
+        function deleteTask(id) {
+            if (confirm('Вы уверены, что хотите удалить эту задачу?')) {
+                currentTasks = currentTasks.filter(t => t.id !== id);
+                renderTasks();
+                updateStatistics();
+                renderCalendar();
+                showNotification('Задача удалена', 'success');
+            }
+        }
+
+        function updateStatistics() {
+            const totalTasks = currentTasks.length;
+            const completedTasks = currentTasks.filter(t => t.completed).length;
+            const urgentTasks = currentTasks.filter(t => {
+                const daysLeft = getDaysUntilDeadline(t.deadline);
+                return daysLeft <= 3 && daysLeft >= 0 && !t.completed;
+            }).length;
+            const weekTasks = currentTasks.filter(t => {
+                const daysLeft = getDaysUntilDeadline(t.deadline);
+                return daysLeft <= 7 && daysLeft >= 0 && !t.completed;
+            }).length;
+            
+            // Update progress rings
+            updateProgressRing('completed-circle', completedTasks / totalTasks * 100);
+            updateProgressRing('urgent-circle', urgentTasks / 5 * 100); // Max 5 urgent tasks
+            updateProgressRing('week-circle', weekTasks / 10 * 100); // Max 10 week tasks
+        }
+
+        function updateProgressRing(elementId, percentage) {
+            const circle = document.getElementById(elementId);
+            const radius = 32;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percentage / 100) * circumference;
+            
+            circle.style.strokeDashoffset = offset;
+        }
+
+        function previousMonth() {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            renderCalendar();
+        }
+
+        function selectDate(day) {
+            const selectedDate = new Date(currentYear, currentMonth, day);
+            const tasksForDate = currentTasks.filter(task => {
+                const taskDate = new Date(task.deadline);
+                return taskDate.getTime() === selectedDate.getTime();
+            });
+            
+            if (tasksForDate.length > 0) {
+                showNotification(`На ${formatDate(selectedDate.toISOString().split('T')[0])} ${tasksForDate.length} задач(и)`, 'info');
+            }
+        }
+
+        function loadTaskTemplate() {
+            const templates = [
+                {
+                    title: 'Лабораторная работа - [Номер]',
+                    subject: 'programming',
+                    type: 'lab',
+                    description: 'Выполнение лабораторной работы по курсу'
+                },
+                {
+                    title: 'Курсовая работа - [Тема]',
+                    subject: 'web',
+                    type: 'coursework',
+                    description: 'Написание курсовой работы по заданной теме'
+                }
+            ];
+            
+            const template = templates[Math.floor(Math.random() * templates.length)];
+            
+            document.getElementById('task-title').value = template.title;
+            document.getElementById('task-subject').value = template.subject;
+            document.getElementById('task-type').value = template.type;
+            document.getElementById('task-description').value = template.description;
+            
+            showNotification('Шаблон загружен', 'success');
+        }
+
+        // Helper functions
+        function getDaysUntilDeadline(deadline) {
+            const today = new Date();
+            const deadlineDate = new Date(deadline);
+            const diffTime = deadlineDate - today;
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+
+        function getSubjectLabel(subject) {
+            const labels = {
+                programming: 'Программирование',
+                databases: 'Базы данных',
+                web: 'Веб-технологии',
+                algorithms: 'Алгоритмы',
+                math: 'Математика',
+                english: 'Английский'
+            };
+            return labels[subject] || subject;
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                lab: 'Лабораторная',
+                coursework: 'Курсовая',
+                project: 'Проект',
+                essay: 'Эссе',
+                exam: 'Экзамен',
+                test: 'Контрольная'
+            };
+            return labels[type] || type;
+        }
+
+        function getPriorityLabel(priority) {
+            const labels = {
+                high: 'Высокий',
+                medium: 'Средний',
+                low: 'Низкий'
+            };
+            return labels[priority] || priority;
+        }
+
+        function getPriorityColor(priority) {
+            const colors = {
+                high: 'bg-red-500',
+                medium: 'bg-yellow-500',
+                low: 'bg-green-500'
+            };
+            return colors[priority] || 'bg-gray-500';
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const colors = {
+                success: 'bg-green-500',
+                warning: 'bg-yellow-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            const icons = {
+                success: 'fas fa-check-circle',
+                warning: 'fas fa-exclamation-triangle',
+                error: 'fas fa-times-circle',
+                info: 'fas fa-info-circle'
+            };
+            
+            notification.className = `fixed top-20 right-4 ${colors[type]} text-white px-6 py-4 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform duration-300`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i class="${icons[type]} text-xl"></i>
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-white hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
